@@ -23,6 +23,10 @@ jobs:
         os: [ubuntu-latest, macos-15]
         # python-version: [py38, py39, py310]
         #, windows-2019, macOS-10.15]
+    env:
+      # Runs on every wheel, outside the source tree, in a fresh environment with
+      # the newest climt on PyPI: what a user who installs the wheel gets.
+      CIBW_TEST_COMMAND: "python {project}/tests/check_installed_wheel.py"
 
     steps:
       - uses: actions/checkout@v4
@@ -47,7 +51,7 @@ jobs:
 
       - name: Build on Linux
         env:
-          CIBW_BUILD: cp311-* cp312-*
+          CIBW_BUILD: cp311-* cp312-* cp313-* cp314-*
           CIBW_SKIP: "*-musllinux_*"
           CIBW_ARCHS_LINUX: "x86_64"
           CIBW_ENVIRONMENT: "CC=gcc FC=gfortran CLIMT_ARCH=Linux"
@@ -71,7 +75,7 @@ jobs:
 
       - name: Build on macOS
         env:
-          CIBW_BUILD: cp311-* cp312-*
+          CIBW_BUILD: cp311-* cp312-* cp313-* cp314-*
           CIBW_ARCHS_MACOS: "arm64"
           CIBW_ENVIRONMENT: "CLIMT_ARCH=Darwin MACOSX_DEPLOYMENT_TARGET=15.0"
         if: ${{ runner.os == 'macOS' }}
