@@ -186,19 +186,13 @@ class gfs_bdist_wheel(native_bdist_wheel):
 
 setup(
     name="gfs_dynamical_core",
-    version="0.3.8",
+    version="0.3.9",
     description="Only the dynamical core of the climt repository",
     long_description=readme + "\n\n" + history,
     author="Abel Shibu",
     author_email="abels2000@gmail.com",
     url="https://github.com/Ai33L/gfs_dynamical_core.git",
-    py_modules=["gfs_dynamical_core.component"],
-    # packages=[
-    #     'gfs_dynamical_core',
-    # ],
-    # package_dir={'':
-    #             'gfs_dynamical_core'},
-    include_package_data=True,
+    # The packages are declared in pyproject.toml, under [tool.setuptools].
     install_requires=requirements,
     cmdclass={
         "build_ext": gfs_build_ext,

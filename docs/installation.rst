@@ -7,25 +7,20 @@ Installation
 pip install
 -----------
 
-Python versions supported - 3.11 and 3.12
+Python versions supported - 3.11 to 3.14
 
-You can install gfs_dynamical_core using the command. This should
-also automatically install the correct version of climt.
-
-.. code-block:: console
-
-    $ pip install gfs_dynamical_core
-
-Working versions - 0.1.23 and 0.1.9
-
-Specify the version if required
+Install version 0.3.9 or newer. If :code:`pip index versions gfs-dynamical-core` lists it, use
 
 .. code-block:: console
 
-    $ pip install gfs-dynamical-core==0.1.23
+    $ pip install gfs-dynamical-core
 
-On Ubuntu Linux, you might need to prefix the above command with :code:`sudo`. This command should
-work on Linux and Mac. This package is currently not available on Windows.
+This also installs climt. There are wheels for Linux (x86_64) and for macOS 15 or newer on Apple
+silicon. This package is currently not available on Windows.
+
+If 0.3.9 is not listed yet, install from source, as described below. Do not install v0.3.1 to
+v0.3.8, except as an editable install: their packages lack modules and cannot be imported.
+Version 0.1.23 on the package index is for Python 3.8 to 3.10 and an old climt (0.17.12).
 
 .. NOTE::
     If you are not using Anaconda, please ensure you have the libpython library installed.

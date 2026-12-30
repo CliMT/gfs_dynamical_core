@@ -2,9 +2,16 @@
 History
 =======
 
-Unreleased
-~~~~~~~~~~
+v0.3.9
+~~~~~~
 
+* Fix: an installed package could not be imported (``ModuleNotFoundError: No module
+  named 'gfs_dynamical_core._property_utils'``). Wheels of v0.3.1 to v0.3.8 held only
+  ``component`` and the compiled core; ``_property_utils``, ``topography``, ``component_jax`` and the ``jax``
+  subpackage were left out. Editable installs were not affected.
+* The release workflow installs each wheel it builds, imports every module from it
+  and takes three steps with the dynamical core.
+* The release workflow also builds wheels for Python 3.13 and 3.14.
 * Fix: deleting a ``GFSDynamicalCore`` freed the Fortran arrays that every core in
   the process shares, so another core still in use crashed with a segmentation
   fault at its next step. The arrays are now freed with the last core that uses

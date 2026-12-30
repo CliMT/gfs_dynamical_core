@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "gfs_dynamical_core"
-version = "0.3.8"
+version = "0.3.9"
 description = "Only the dynamical core of the climt repository"
 readme = "README.rst"
 authors = [
@@ -20,6 +20,8 @@ classifiers = [
     "Natural Language :: English",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
 ]
 dependencies = [
     "numpy>=1.16.0",
@@ -56,12 +58,15 @@ dev = [
 Homepage = "https://github.com/Ai33L/gfs_dynamical_core.git"
 
 [tool.setuptools]
-py-modules = ["gfs_dynamical_core.component"]
-include-package-data = true
+# No data files: nothing in the package reads one, and _lib (the Fortran sources,
+# the OpenBLAS, FFTW and SHTns archives and the static libraries) is linked into
+# the extension and must stay out of the wheel.
+include-package-data = false
 zip-safe = false
 
-[tool.setuptools.package-data]
-"*" = ["*"]
+[tool.setuptools.packages.find]
+include = ["gfs_dynamical_core*"]
+namespaces = false
 
 [tool.ruff]
 exclude = [
