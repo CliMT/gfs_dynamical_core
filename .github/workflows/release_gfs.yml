@@ -3,27 +3,22 @@ name: Publish in GitHub Package Registry
 on:
   release:
     types: [published]
-  # Manual runs build the wheels only (publish-to-pypi needs a release event),
+  # Manual runs build the Linux wheels only (publish-to-pypi needs a release event),
   # to check a toolchain change before spending a version number on it.
   workflow_dispatch:
 
 jobs:
   build_wheels:
-    name: Build wheels on ${{ matrix.os }}
-    runs-on: ${{ matrix.os }}
-    strategy:
-      # Build every platform even if one fails, so one toolchain breakage
-      # does not hide the state of the other.
-      fail-fast: false
-      matrix:
-        # macos-15 pinned, not macos-latest: on macos-latest (macOS 26) the
-        # OpenBLAS build fails with "gfortran: No such file or directory"
-        # (v0.3.1 and v0.3.2 never reached PyPI). climt's release workflow
-        # pins macos-15 for the same toolchain reasons.
-        os: [ubuntu-latest, macos-15]
-        # python-version: [py38, py39, py310]
-        #, windows-2019, macOS-10.15]
+    name: Build Linux wheels
+    runs-on: ubuntu-latest
     env:
+      CIBW_BUILD: cp311-* cp312-* cp313-* cp314-*
+      CIBW_SKIP: "*-musllinux_*"
+      CIBW_ARCHS_LINUX: "x86_64"
+      # GFS_ARCH_FLAGS: without it the wheel is compiled for the runner's own
+      # processor and may stop with "illegal instruction" on another. x86-64-v3
+      # (AVX2) is the level of OpenBLAS's HASWELL target in _lib/Makefile.
+      CIBW_ENVIRONMENT: "CC=gcc FC=gfortran CLIMT_ARCH=Linux GFS_ARCH_FLAGS=-march=x86-64-v3"
       # Runs on every wheel, outside the source tree, in a fresh environment with
       # the newest climt on PyPI: what a user who installs the wheel gets.
       CIBW_TEST_COMMAND: "python {project}/tests/check_installed_wheel.py"
@@ -34,57 +29,42 @@ jobs:
       # Used to host cibuildwheel
       - uses: actions/setup-python@v5
 
-      - name: Set up QEMU
-        if: runner.os == 'Linux'
-        uses: docker/setup-qemu-action@v3
-        with:
-          platforms: all
-
       - name: Install cibuildwheel
-        run: python -m pip install cibuildwheel==3.3.1
-
-      # - name: Build wheels
-      #  run: python -m cibuildwheel --output-dir wheelhouse
-      # to supply options, put them in 'env', like:
-      #   env:
-      #     CIBW_BUILD: cp36-manylinux_x86_64 cp37-manylinux_x86_64 cp38-manylinux_x86_64
+        run: python -m pip install cibuildwheel==4.4.0
 
       - name: Build on Linux
-        env:
-          CIBW_BUILD: cp311-* cp312-* cp313-* cp314-*
-          CIBW_SKIP: "*-musllinux_*"
-          CIBW_ARCHS_LINUX: "x86_64"
-          CIBW_ENVIRONMENT: "CC=gcc FC=gfortran CLIMT_ARCH=Linux"
-        if: ${{ runner.os == 'Linux' }}
-        run: python -m cibuildwheel --output-dir dist
-
-      # The macOS runners have no plain "gfortran"; Homebrew's gcc provides
-      # versioned gcc-N/gfortran-N. Same setup as python-package.yml. On macOS
-      # cibuildwheel builds on the host, so these variables reach the build.
-      - name: Install Fortran compiler (macOS)
-        if: ${{ runner.os == 'macOS' }}
-        run: |
-          brew install gcc
-          CC=$(ls /opt/homebrew/bin/gcc-[0-9]* | sort -V | tail -1)
-          FC=$(ls /opt/homebrew/bin/gfortran-[0-9]* | sort -V | tail -1)
-          $CC --version
-          $FC --version
-          echo "CC=$CC" >> "$GITHUB_ENV"
-          echo "FC=$FC" >> "$GITHUB_ENV"
-          echo "F77=$FC" >> "$GITHUB_ENV"
-
-      - name: Build on macOS
-        env:
-          CIBW_BUILD: cp311-* cp312-* cp313-* cp314-*
-          CIBW_ARCHS_MACOS: "arm64"
-          CIBW_ENVIRONMENT: "CLIMT_ARCH=Darwin MACOSX_DEPLOYMENT_TARGET=15.0"
-        if: ${{ runner.os == 'macOS' }}
         run: python -m cibuildwheel --output-dir dist
 
       - name: Store the distribution packages
         uses: actions/upload-artifact@v4
         with:
-          name: python-package-distributions-${{ matrix.os }}
+          name: python-package-distributions-linux
+          path: dist/
+
+  # GitHub's macOS runners are often not available for hours. A maintainer builds
+  # and tests these wheels with scripts/build_mac_wheels.sh and attaches them to
+  # the draft release before publishing it.
+  collect_mac_wheels:
+    name: Collect the macOS wheels attached to the release
+    if: ${{ github.event_name == 'release' }}
+    runs-on: ubuntu-latest
+    env:
+      PYTHON_TAGS: cp311 cp312 cp313 cp314
+    steps:
+      - name: Download and check the wheels
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern '*.whl' --dir dist
+          for python in $PYTHON_TAGS; do
+            echo "gfs_dynamical_core-${TAG#v}-$python-$python-macosx_15_0_arm64.whl"
+          done | sort > expected
+          ls dist | sort | diff expected -
+      - name: Store the distribution packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: python-package-distributions-macos
           path: dist/
 
   publish-to-pypi:
@@ -92,8 +72,7 @@ jobs:
     # A GitHub prerelease, or a manual run, builds the wheels without
     # publishing them.
     if: ${{ github.event_name == 'release' && !github.event.release.prerelease }}
-    needs:
-      - build_wheels
+    needs: [build_wheels, collect_mac_wheels]
     runs-on: ubuntu-latest
     environment:
       name: pypi

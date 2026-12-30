@@ -12,6 +12,12 @@ v0.3.9
 * The release workflow installs each wheel it builds, imports every module from it
   and takes three steps with the dynamical core.
 * The release workflow also builds wheels for Python 3.13 and 3.14.
+* The wheels are compiled for a fixed processor (x86-64-v3 on Linux, the M1 on macOS).
+  They were compiled for the machine that built them, and could stop with "illegal
+  instruction" on another. A build from source still uses the processor it runs on;
+  set ``GFS_ARCH_FLAGS`` to change that.
+* The macOS wheels are built and tested by a maintainer (``scripts/build_mac_wheels.sh``)
+  and attached to the release, because GitHub's macOS machines are often not available.
 * Fix: deleting a ``GFSDynamicalCore`` freed the Fortran arrays that every core in
   the process shares, so another core still in use crashed with a segmentation
   fault at its next step. The arrays are now freed with the last core that uses

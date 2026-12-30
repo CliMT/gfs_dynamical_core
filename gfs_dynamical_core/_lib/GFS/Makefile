@@ -1,6 +1,8 @@
 OMPFLAG		 = -fopenmp
 DEBUGFLAGS   =-fimplicit-none
-GFS_FFLAGS	 = $(FFLAGS) -march=native -ffast-math -pipe -fomit-frame-pointer -fbacktrace
+# See ../Makefile: a wheel is built for a fixed processor instead.
+GFS_ARCH_FLAGS ?= -march=native
+GFS_FFLAGS	 = $(FFLAGS) $(GFS_ARCH_FLAGS) -ffast-math -pipe -fomit-frame-pointer -fbacktrace
 SHAREFLAGS 	 = #-static
 
 .SUFFIXES: .o .f90 .F90

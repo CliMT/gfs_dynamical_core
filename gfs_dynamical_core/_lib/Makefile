@@ -20,6 +20,11 @@ LIB_DIR= $(BASE_DIR)/$(CLIMT_ARCH)/
 CLIMT_CFLAGS =  "-I$(BASE_DIR) -L$(LIB_DIR) $(CFLAGS)"
 LDFLAGS = "-L$(LIB_DIR)"
 
+# The processor SHTns and the GFS code are compiled for. The default is the one
+# that builds them, which is fastest for a build from source. A wheel must run on
+# other machines, so the release sets this to a baseline.
+GFS_ARCH_FLAGS ?= -march=native
+
 CLIMT_LIB_TARGETS = blas_lib fftw_lib
 
 ifeq ($(CLIMT_ARCH),Windows)
@@ -48,8 +53,12 @@ fftw_lib: $(CLIMT_ARCH)/libfftw3_omp.a $(CLIMT_ARCH)/libfftw3.a
 
 # SHTNS Configuration
 
+# SHTns' configure adds -march=native (or -mtune=native) to CC whenever gcc
+# accepts it. The two cached answers stop that, and CC carries our own flags.
+SHT_CONFIGURE = CC="$(CC) $(GFS_ARCH_FLAGS)" ax_cv_check_cflags___march_native=no ax_cv_check_cflags___mtune_native=no
+
 $(CLIMT_ARCH)/.configured_sht:
-	if [ ! -d $(SHT_DIR) ]; then tar -xvzf $(SHT_GZ) ; fi; cd $(SHT_DIR); ./configure CFLAGS=$(CLIMT_CFLAGS) LDFLAGS=$(LDFLAGS) --prefix=$(BASE_DIR) --disable-python --enable-openmp && touch ../$(CLIMT_ARCH)/.configured_sht
+	if [ ! -d $(SHT_DIR) ]; then tar -xvzf $(SHT_GZ) ; fi; cd $(SHT_DIR); ./configure $(SHT_CONFIGURE) CFLAGS=$(CLIMT_CFLAGS) LDFLAGS=$(LDFLAGS) --prefix=$(BASE_DIR) --disable-python --enable-openmp && touch ../$(CLIMT_ARCH)/.configured_sht
 
 $(CLIMT_ARCH)/libshtns_omp.a: $(CLIMT_ARCH)/.configured_sht
 	cd $(SHT_DIR); make install > log 2>&1; cat log; cp ../lib/libshtns_omp.a $(LIB_DIR); ls -ltrh $(LIB_DIR)
